@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-function ProductForm({ onProductAdded, onProductUpdated, editingProduct, onCancelEdit, }) {
+function ProductForm({ onProductAdded, onProductUpdated, editingProduct, onCancelEdit, user }) {
   const [nama, setNama] = useState("");
   const [harga, setHarga] = useState("");
   const [stok, setStok] = useState("");
@@ -63,6 +63,7 @@ function ProductForm({ onProductAdded, onProductUpdated, editingProduct, onCance
         method: method,
         headers: {
           "Content-Type": "application/json",
+          Authorization: `Bearer ${user.token}`,
         },
         body: JSON.stringify({
           nama: nama,
@@ -83,6 +84,9 @@ function ProductForm({ onProductAdded, onProductUpdated, editingProduct, onCance
       } else {
         onProductAdded(data.data);
         setSuccess("Produk berhasil ditambahkan")
+        setNama("");
+        setHarga("");
+        setStok("");
       }
     } catch (error) {
       console.error(error)
@@ -93,7 +97,7 @@ function ProductForm({ onProductAdded, onProductUpdated, editingProduct, onCance
   }
   return (
     <div>
-      <h2>Tambah Produk</h2>
+      <h2>{editingProduct ? "Edit Produk" : "Tambah Produk"}</h2>
 
       <form onSubmit={handleSubmit}>
         {error && <p>{error}</p>}

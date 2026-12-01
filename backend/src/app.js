@@ -3,6 +3,8 @@ const cors = require("cors");
 const pool = require("./config/database");
 const validateProduct = require("./validators/productValidator")
 const { login } = require("./auth/authController");
+const authenticateToken = require("./auth/authMiddleware");
+const authorizeRole = require("./auth/roleMiddleware");
 
 const app = express();
 
@@ -18,7 +20,7 @@ app.get("/", (req, res) => {
     });
 });
 
-app.get("/api/products", async (req, res) => {
+app.get("/api/products", authenticateToken, async (req, res) => {
     try {
         const result = await pool.query("SELECT * FROM products ORDER BY id ASC");
         res.json({
@@ -34,7 +36,7 @@ app.get("/api/products", async (req, res) => {
     }
 });
 
-app.get("/api/products/:id", async (req,res) => {
+app.get("/api/products/:id", authenticateToken, async (req,res) => {
     const id = req.params.id;
     try {
         const result = await pool.query("SELECT * FROM products WHERE id = $1", [id]);
@@ -58,7 +60,7 @@ app.get("/api/products/:id", async (req,res) => {
     }
 });
 
-app.post("/api/products", async (req, res) => {
+app.post("/api/products", authenticateToken, authorizeRole("admin"), async (req, res) => {
     const { nama, harga, stok } = req.body;
     const error = validateProduct(nama, harga, stok);
 
@@ -82,7 +84,7 @@ app.post("/api/products", async (req, res) => {
     }
 });
 
-app.put("/api/products/:id", async (req, res) => {
+app.put("/api/products/:id", authenticateToken, authorizeRole("admin"), async (req, res) => {
     const id = req.params.id;
     const { nama, harga, stok } = req.body;
     const error = validateProduct(nama, harga, stok)
@@ -116,7 +118,7 @@ app.put("/api/products/:id", async (req, res) => {
     }
 });
 
-app.delete("/api/products/:id", async (req, res) => {
+app.delete("/api/products/:id", authenticateToken, authorizeRole("admin"), async (req, res) => {
     const id = req.params.id;
     try {
         const result = await pool.query(
