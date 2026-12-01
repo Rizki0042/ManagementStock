@@ -1,12 +1,17 @@
 import { useEffect, useState } from "react";
 
-function ProductForm({ onProductAdded, onProductUpdated, editingProduct }) {
+function ProductForm({ onProductAdded, onProductUpdated, editingProduct, onCancelEdit, }) {
   const [nama, setNama] = useState("");
   const [harga, setHarga] = useState("");
   const [stok, setStok] = useState("");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState("");
   
   useEffect(() => {
+    setError("");
+    setSuccess("");
+
     if (editingProduct) {
       setNama(editingProduct.nama);
       setHarga(editingProduct.harga);
@@ -20,8 +25,9 @@ function ProductForm({ onProductAdded, onProductUpdated, editingProduct }) {
 
   async function handleSubmit(event) {
     event.preventDefault();
-
+    
     setError("");
+    setSuccess("")
     if (nama.trim() === "") {
       setError("Nama Produk harus diisi!!");
       return;
@@ -45,6 +51,8 @@ function ProductForm({ onProductAdded, onProductUpdated, editingProduct }) {
       return;
     }
 
+    setLoading(true);
+
     const url = editingProduct
       ? `http://localhost:3000/api/products/${editingProduct.id}`
       : "http://localhost:3000/api/products";
@@ -63,18 +71,24 @@ function ProductForm({ onProductAdded, onProductUpdated, editingProduct }) {
         })
       });
       if (!response.ok) {
-        setError("Gagal menyimpan produk");
+        const errorData = await response.json();
+        setError(errorData.message);
         return;
       }
   
       const data = await response.json();
       if (editingProduct) {
-        onProductUpdated(data);
+        onProductUpdated(data.data);
+        setSuccess("Produk berhasil diperbarui")
       } else {
-        onProductAdded(data);
+        onProductAdded(data.data);
+        setSuccess("Produk berhasil ditambahkan")
       }
     } catch (error) {
+      console.error(error)
       setError("Tidak dapat terhubung ke Server");
+    } finally {
+      setLoading(false);
     }
   }
   return (
@@ -83,6 +97,7 @@ function ProductForm({ onProductAdded, onProductUpdated, editingProduct }) {
 
       <form onSubmit={handleSubmit}>
         {error && <p>{error}</p>}
+        {success && <p>{success}</p>}
         <input
           type="text"
           placeholder="Nama Produk"
@@ -104,9 +119,12 @@ function ProductForm({ onProductAdded, onProductUpdated, editingProduct }) {
           onChange={(event) => setStok(event.target.value)}
         />
 
-        <button type="submit">
-          {editingProduct ? "Simpan Perubahan" : "Tambah Produk"}
+        <button type="submit" disabled={loading}>
+          {loading ? "Menyimpan..." : editingProduct ? "Simpan Perubahan" : "Tambah Produk"}
         </button>
+        {editingProduct && (
+          <button type="button" onClick={onCancelEdit}> Batal </button>
+        )}
       </form>
     </div>
   );

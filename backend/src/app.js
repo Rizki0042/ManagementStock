@@ -2,11 +2,15 @@ const express = require("express");
 const cors = require("cors");
 const pool = require("./config/database");
 const validateProduct = require("./validators/productValidator")
+const { login } = require("./auth/authController");
 
 const app = express();
 
 app.use(express.json());
 app.use(cors());
+
+
+app.post("/api/auth/login", login);
 
 app.get("/", (req, res) => {
     res.json({
