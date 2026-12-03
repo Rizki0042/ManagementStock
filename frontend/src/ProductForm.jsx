@@ -1,13 +1,21 @@
 import { useEffect, useState } from "react";
+import apiFetch from "./api";
 
-function ProductForm({ onProductAdded, onProductUpdated, editingProduct, onCancelEdit, user }) {
+function ProductForm({
+  onProductAdded,
+  onProductUpdated,
+  editingProduct,
+  onCancelEdit,
+  user,
+  onUnauthorized,
+}) {
   const [nama, setNama] = useState("");
   const [harga, setHarga] = useState("");
   const [stok, setStok] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState("");
-  
+
   useEffect(() => {
     setError("");
     setSuccess("");
@@ -23,73 +31,94 @@ function ProductForm({ onProductAdded, onProductUpdated, editingProduct, onCance
     }
   }, [editingProduct]);
 
-  async function handleSubmit(event) {
-    event.preventDefault();
-    
-    setError("");
-    setSuccess("")
+  function validateForm() {
     if (nama.trim() === "") {
-      setError("Nama Produk harus diisi!!");
-      return;
+      return "Nama Produk harus diisi";
     }
 
     if (harga === "") {
-      setError("Harga Produk harus diisi");
-      return;
+      return "Harga Produk harus diisi";
     }
-    if (Number(harga) <= 0) {
-      setError("Harga harus lebih dari 0");
-      return;
+
+    if (!Number.isInteger(Number(harga))) {
+      return "Harga harus angka bulat";
+    }
+
+    if(Number(harga) <= 0) {
+      return "Harga harus lebih dari 0";
     }
 
     if (stok === "") {
-      setError("Stok Produk harus diisi");
-      return;
+      return "Stok Produk harus diisi";
     }
+
+    if (!Number.isInteger(Number(stok))) {
+      return "Stok harus angka bulat";
+    }
+
     if (Number(stok) < 0) {
-      setError("Stok tidak boleh kurang dari 0");
-      return;
+      return "Stok tidak boleh kurang dari 0";
     }
+    return null;
+  }
+  async function handleSubmit(event) {
+    event.preventDefault();
+
+    setError("");
+    setSuccess("");
+
+    const validationError = validateForm();
+
+    if (validationError) {
+      setError(validationError);
+      return;
+    } 
 
     setLoading(true);
 
-    const url = editingProduct
-      ? `http://localhost:3000/api/products/${editingProduct.id}`
-      : "http://localhost:3000/api/products";
     const method = editingProduct ? "PUT" : "POST";
+    const endpoint = editingProduct
+      ? `/products/${editingProduct.id}`
+      : "/products";
 
     try {
-      const response = await fetch(url, {
-        method: method,
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${user.token}`,
+      const response = await apiFetch(
+        endpoint,
+        {
+          method: method,
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            nama: nama,
+            harga: Number(harga),
+            stok: Number(stok),
+          }),
         },
-        body: JSON.stringify({
-          nama: nama,
-          harga: Number(harga),
-          stok: Number(stok),
-        })
-      });
+        user.token,
+        onUnauthorized,
+      );
+
       if (!response.ok) {
         const errorData = await response.json();
         setError(errorData.message);
         return;
       }
-  
+
       const data = await response.json();
+
       if (editingProduct) {
         onProductUpdated(data.data);
-        setSuccess("Produk berhasil diperbarui")
+        setSuccess("Produk berhasil diperbarui");
       } else {
         onProductAdded(data.data);
-        setSuccess("Produk berhasil ditambahkan")
+        setSuccess("Produk berhasil ditambahkan");
         setNama("");
         setHarga("");
         setStok("");
       }
     } catch (error) {
-      console.error(error)
+      console.error(error);
       setError("Tidak dapat terhubung ke Server");
     } finally {
       setLoading(false);
@@ -124,10 +153,17 @@ function ProductForm({ onProductAdded, onProductUpdated, editingProduct, onCance
         />
 
         <button type="submit" disabled={loading}>
-          {loading ? "Menyimpan..." : editingProduct ? "Simpan Perubahan" : "Tambah Produk"}
+          {loading
+            ? "Menyimpan..."
+            : editingProduct
+              ? "Simpan Perubahan"
+              : "Tambah Produk"}
         </button>
         {editingProduct && (
-          <button type="button" onClick={onCancelEdit}> Batal </button>
+          <button type="button" onClick={onCancelEdit}>
+            {" "}
+            Batal{" "}
+          </button>
         )}
       </form>
     </div>

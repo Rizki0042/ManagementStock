@@ -2,18 +2,20 @@ import { useEffect, useState } from "react";
 import ProductTable from "./ProductTable";
 import ProductForm from "./ProductForm";
 import Login from "./login";
+import apiFetch from "./api";
 
 function App() {
   const [products, setProducts] = useState([]);
   const [editingProduct, setEditingProduct] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [editingLoading, setEditingLoading] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
 
   const [user, setUser] = useState(() => {
     const savedUser = localStorage.getItem("user");
     return savedUser ? JSON.parse(savedUser) : null;
   });
-  
 
   function handleLogin(data) {
     localStorage.setItem("user", JSON.stringify(data));
@@ -25,13 +27,18 @@ function App() {
     setUser(null);
   }
 
+  function handleUnauthorized() {
+    localStorage.removeItem("user");
+    setUser(null);
+    setError("Sesi Anda telah berakhir. Silakan login kembali.");
+    setProducts([]);
+    setEditingProduct(null);
+    setError("");
+  }
+
   function handleError(err, fallbackMessage) {
     console.error(err);
-    setError(
-      err instanceof TypeError
-        ? fallbackMessage
-        : err.message || fallbackMessage,
-    );
+    setError(err.message || fallbackMessage);
   }
 
   useEffect(() => {
@@ -42,13 +49,7 @@ function App() {
 
     async function fetchProducts() {
       try {
-        const response = await fetch("http://localhost:3000/api/products",
-          {
-            headers: {
-              Authorization: `Bearer ${user.token}`,
-            },
-          }
-        );
+        const response = await apiFetch("/products", {}, user.token, handleUnauthorized);
 
         if (!response.ok) {
           const errorData = await response.json();
@@ -57,7 +58,7 @@ function App() {
 
         const data = await response.json();
         setProducts(data.data);
-
+        
       } catch (error) {
         handleError(error, "Gagal mengambil data produk");
       } finally {
@@ -87,12 +88,9 @@ function App() {
   async function handleProductEdit(id) {
     try {
       setError("");
-      const response = await fetch(`http://localhost:3000/api/products/${id}`, 
-        {
-        headers: {
-          Authorization: `Bearer ${user.token}`,
-        },
-      });
+      setEditingLoading(true);
+      
+      const response = await apiFetch(`/products/${id}`, {}, user.token, handleUnauthorized);
 
       if (!response.ok) {
         const errorData = await response.json();
@@ -103,6 +101,8 @@ function App() {
       setEditingProduct(data.data);
     } catch (error) {
       handleError(error, "Gagal mengambil data produk");
+    } finally {
+      setEditingLoading(false);
     }
   }
 
@@ -113,18 +113,18 @@ function App() {
   async function handleProductDeleted(id) {
     try {
       setError("");
-      const response = await fetch(`http://localhost:3000/api/products/${id}`, 
-      {
-        method: "DELETE",
-        headers: {
-          Authorization: `Bearer ${user.token}`,
-        },
-      });
+      setDeletingId(id);
+
+      const response = await apiFetch(`/products/${id}`,
+        {
+          method: "DELETE",
+        }, user.token, handleUnauthorized);
 
       if (!response.ok) {
         const errorData = await response.json();
         throw new Error(errorData.message);
       }
+
       const data = await response.json();
       console.log(data);
 
@@ -133,6 +133,8 @@ function App() {
       );
     } catch (error) {
       handleError(error, "Gagal menghapus data produk");
+    } finally {
+      setDeletingId(null);
     }
   }
 
@@ -142,25 +144,32 @@ function App() {
   return (
     <div>
       <h1>StockManajemen</h1>
+      <p>
+        Login Sebagai: {user.user.username} ({user.user.role})
+      </p>
 
-      <button onClick={handleLogout}>
-        Logout
-      </button>
+      <button onClick={handleLogout}>Logout</button>
       {error && <p>{error}</p>}
 
-      <ProductForm
-        onProductAdded={handleProductAdded}
-        onProductUpdated={handleProductUpdated}
-        editingProduct={editingProduct}
-        onCancelEdit={handleCancelEdit}
-        user={user}
-      />
+      {user.user.role === "admin" && (
+        <ProductForm
+          onProductAdded={handleProductAdded}
+          onProductUpdated={handleProductUpdated}
+          editingProduct={editingProduct}
+          onCancelEdit={handleCancelEdit}
+          user={user}
+          onAuthorized={handleUnauthorized}
+        />
+      )}
 
       <ProductTable
         products={products}
         onProductDeleted={handleProductDeleted}
         onProductEdit={handleProductEdit}
         loading={loading}
+        editingLoading={editingLoading}
+        deletingId={deletingId}
+        user={user}
       />
     </div>
   );
