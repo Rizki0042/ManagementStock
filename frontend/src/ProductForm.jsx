@@ -44,7 +44,7 @@ function ProductForm({
       return "Harga harus angka bulat";
     }
 
-    if(Number(harga) <= 0) {
+    if (Number(harga) <= 0) {
       return "Harga harus lebih dari 0";
     }
 
@@ -72,7 +72,7 @@ function ProductForm({
     if (validationError) {
       setError(validationError);
       return;
-    } 
+    }
 
     setLoading(true);
 
@@ -125,48 +125,60 @@ function ProductForm({
     }
   }
   return (
-    <div>
-      <h2>{editingProduct ? "Edit Produk" : "Tambah Produk"}</h2>
+    <section className="panel">
+      <div className="section-heading">
+        <div>
+          <h2>{editingProduct ? "Edit Produk" : "Tambah Produk"}</h2>
+          <p>Masukkan informasi produk ke dalam inventaris.</p>
+        </div>
+      </div>
+      {error && <p className="alert alert-error">{error}</p>}
+      {success && <p className="alert alert-success">{success}</p>}
 
-      <form onSubmit={handleSubmit}>
-        {error && <p>{error}</p>}
-        {success && <p>{success}</p>}
-        <input
-          type="text"
-          placeholder="Nama Produk"
-          value={nama}
-          onChange={(event) => setNama(event.target.value)}
-        />
+      <form className="product-form" onSubmit={handleSubmit}>
+        <div className="form-field">
+          <label>Nama Produk</label>
+          <input
+            type="text"
+            placeholder="Nama Produk"
+            value={nama}
+            onChange={(event) => setNama(event.target.value)}
+          />
+        </div>
 
-        <input
-          type="number"
-          placeholder="Harga Produk"
-          value={harga}
-          onChange={(event) => setHarga(event.target.value)}
-        />
+        <div className="form-field">
+          <label>Harga Produk</label>
+          <input
+            type="number"
+            placeholder="Harga Produk"
+            value={harga}
+            onChange={(event) => setHarga(event.target.value)}
+          />
+        </div>
 
-        <input
-          type="number"
-          placeholder="Stok Produk"
-          value={stok}
-          onChange={(event) => setStok(event.target.value)}
-        />
+        <div className="form-field">
+          <label>Stok Produk</label>
+          <input
+            type="number"
+            placeholder="Stok Produk"
+            value={stok}
+            onChange={(event) => setStok(event.target.value)}
+          />
+        </div>
 
-        <button type="submit" disabled={loading}>
-          {loading
-            ? "Menyimpan..."
-            : editingProduct
-              ? "Simpan Perubahan"
-              : "Tambah Produk"}
-        </button>
-        {editingProduct && (
-          <button type="button" onClick={onCancelEdit}>
-            {" "}
-            Batal{" "}
+        <div className="form-actions">
+          <button className="btn btn-primary" type="submit" disabled={loading}>
+            {loading ? "Menyimpan..." : editingProduct ? "Simpan Perubahan" : "Tambah Produk"}
           </button>
-        )}
+
+          {editingProduct && (
+            <button className="btn btn-secondary" type="button" onClick={onCancelEdit}>
+              Batal
+            </button>
+          )}
+        </div>
       </form>
-    </div>
+    </section>
   );
 }
 

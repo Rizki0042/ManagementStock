@@ -1,4 +1,4 @@
-function authorizedRole(...allowedRoles) {
+function authorizeRole(...allowedRoles) {
     return (req, res, next) => {
         if (!req.user) {
             return res.status(401).json({
@@ -16,4 +16,4 @@ function authorizedRole(...allowedRoles) {
     };
 }
 
-module.exports = authorizedRole;
+module.exports = authorizeRole;

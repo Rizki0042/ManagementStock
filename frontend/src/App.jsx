@@ -3,6 +3,7 @@ import ProductTable from "./ProductTable";
 import ProductForm from "./ProductForm";
 import Login from "./login";
 import apiFetch from "./api";
+import DashboardStats from "./DashboardStats";
 
 function App() {
   const [products, setProducts] = useState([]);
@@ -30,7 +31,6 @@ function App() {
   function handleUnauthorized() {
     localStorage.removeItem("user");
     setUser(null);
-    setError("Sesi Anda telah berakhir. Silakan login kembali.");
     setProducts([]);
     setEditingProduct(null);
     setError("");
@@ -49,7 +49,12 @@ function App() {
 
     async function fetchProducts() {
       try {
-        const response = await apiFetch("/products", {}, user.token, handleUnauthorized);
+        const response = await apiFetch(
+          "/products",
+          {},
+          user.token,
+          handleUnauthorized,
+        );
 
         if (!response.ok) {
           const errorData = await response.json();
@@ -58,7 +63,6 @@ function App() {
 
         const data = await response.json();
         setProducts(data.data);
-        
       } catch (error) {
         handleError(error, "Gagal mengambil data produk");
       } finally {
@@ -89,8 +93,13 @@ function App() {
     try {
       setError("");
       setEditingLoading(true);
-      
-      const response = await apiFetch(`/products/${id}`, {}, user.token, handleUnauthorized);
+
+      const response = await apiFetch(
+        `/products/${id}`,
+        {},
+        user.token,
+        handleUnauthorized,
+      );
 
       if (!response.ok) {
         const errorData = await response.json();
@@ -115,10 +124,14 @@ function App() {
       setError("");
       setDeletingId(id);
 
-      const response = await apiFetch(`/products/${id}`,
+      const response = await apiFetch(
+        `/products/${id}`,
         {
           method: "DELETE",
-        }, user.token, handleUnauthorized);
+        },
+        user.token,
+        handleUnauthorized,
+      );
 
       if (!response.ok) {
         const errorData = await response.json();
@@ -142,14 +155,19 @@ function App() {
     return <Login onLogin={handleLogin} />;
   }
   return (
-    <div>
-      <h1>StockManajemen</h1>
-      <p>
-        Login Sebagai: {user.user.username} ({user.user.role})
-      </p>
-
-      <button onClick={handleLogout}>Logout</button>
-      {error && <p>{error}</p>}
+    <div className="app-container">
+      <header className="app-header">
+        <div>
+          <h1>StockManajemen</h1>
+          <p>
+            Login Sebagai: {user.user.username} ({user.user.role})
+          </p>
+        </div>
+      <button className="btn" onClick={handleLogout}>Logout</button>
+      </header>
+      {error && <p className="error-message">{error}</p>}
+      
+      <DashboardStats products={products} />
 
       {user.user.role === "admin" && (
         <ProductForm
@@ -158,7 +176,7 @@ function App() {
           editingProduct={editingProduct}
           onCancelEdit={handleCancelEdit}
           user={user}
-          onAuthorized={handleUnauthorized}
+          onUnauthorized={handleUnauthorized}
         />
       )}
 
