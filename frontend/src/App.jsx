@@ -4,6 +4,8 @@ import ProductForm from "./ProductForm";
 import Login from "./login";
 import apiFetch from "./api";
 import DashboardStats from "./DashboardStats";
+import StockMovementForm from "./StockMovementForm";
+import StockMovementTable from "./StockMovementTable";
 
 function App() {
   const [products, setProducts] = useState([]);
@@ -12,6 +14,8 @@ function App() {
   const [loading, setLoading] = useState(true);
   const [editingLoading, setEditingLoading] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
+  const [movements, setMovements] = useState([]);
+  const [movementLoading, setMovementLoading] = useState(true);
 
   const [user, setUser] = useState(() => {
     const savedUser = localStorage.getItem("user");
@@ -151,6 +155,61 @@ function App() {
     }
   }
 
+  useEffect(() => {
+    if (!user) {
+      setMovementLoading(false);
+      return;
+    }
+
+    async function fetchMovements() {
+      try {
+        setMovementLoading(true);
+
+        const response = await apiFetch(
+          "/stock-movements",
+          {},
+          user.token,
+          handleUnauthorized,
+        );
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(errorData.message || "Gagal mengambil riwayat stok");
+        }
+
+        const data = await response.json();
+        setMovements(data.data);
+      } catch (error) {
+        handleError(error, "Gagal mengambil riwayat pergerakan stok");
+      } finally {
+        setMovementLoading(false);
+      }
+    }
+
+    fetchMovements();
+  }, [user]);
+
+  async function handleMovementAdded() {
+    try {
+      const [productResponse, movementResponse] = await Promise.all([
+        apiFetch("/products", {}, user.token, handleUnauthorized),
+        apiFetch("/stock-movements", {}, user.token, handleUnauthorized),
+      ]);
+
+      if (!productResponse.ok || !movementResponse.ok) {
+        throw new Error("Gagal memperbarui data setelah transaksi");
+      }
+
+      const productData = await productResponse.json();
+      const movementData = await movementResponse.json();
+
+      setProducts(productData.data);
+      setMovements(movementData.data);
+    } catch (error) {
+      handleError(error, "Gagal memperbarui data");
+    }
+  }
+
   if (!user) {
     return <Login onLogin={handleLogin} />;
   }
@@ -163,11 +222,24 @@ function App() {
             Login Sebagai: {user.user.username} ({user.user.role})
           </p>
         </div>
-      <button className="btn" onClick={handleLogout}>Logout</button>
+        <button className="btn" onClick={handleLogout}>
+          Logout
+        </button>
       </header>
       {error && <p className="error-message">{error}</p>}
-      
+
       <DashboardStats products={products} />
+      
+      {user.user.role === "admin" && (
+        <StockMovementForm
+          products={products}
+          user={user}
+          onMovementAdded={handleMovementAdded}
+          onUnauthorized={handleUnauthorized}
+        />
+      )}
+
+      <StockMovementTable movements={movements} loading={movementLoading} />
 
       {user.user.role === "admin" && (
         <ProductForm

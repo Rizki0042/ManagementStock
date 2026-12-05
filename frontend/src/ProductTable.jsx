@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 
 function ProductTable({
@@ -13,8 +12,7 @@ function ProductTable({
   const [searchTerm, setSearchTerm] = useState("");
   const [stockFilter, setStockFilter] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
-
-  const itemsPerPage = 5;
+  const [itemsPerPage, setItemsPerPage] = useState(5);
 
   const filteredProducts = products.filter((product) => {
     const matchesSearch = product.nama
@@ -31,7 +29,7 @@ function ProductTable({
 
   const totalPages = Math.max(
     1,
-    Math.ceil(filteredProducts.length / itemsPerPage)
+    Math.ceil(filteredProducts.length / itemsPerPage),
   );
 
   const activePage = Math.min(currentPage, totalPages);
@@ -40,7 +38,7 @@ function ProductTable({
 
   const paginatedProducts = filteredProducts.slice(
     startIndex,
-    startIndex + itemsPerPage
+    startIndex + itemsPerPage,
   );
 
   function handleSearchChange(value) {
@@ -75,12 +73,15 @@ function ProductTable({
         />
 
         <select
-          value={stockFilter}
-          onChange={(event) => handleStockFilterChange(event.target.value)}
+          value={itemsPerPage}
+          onChange={(event) => {
+            setItemsPerPage(Number(event.target.value));
+            setCurrentPage(1);
+          }}
         >
-          <option value="all">Semua Stok</option>
-          <option value="low">Stok Menipis</option>
-          <option value="normal">Stok Normal</option>
+          <option value={5}>5 Data</option>
+          <option value={10}>10 Data</option>
+          <option value={20}>20 Data</option>
         </select>
       </div>
 
@@ -113,15 +114,11 @@ function ProductTable({
                   <tr key={product.id}>
                     <td className="product-id">#{product.id}</td>
                     <td className="product-name">{product.nama}</td>
-                    <td>
-                      Rp {product.harga.toLocaleString("id-ID")}
-                    </td>
+                    <td>Rp {product.harga.toLocaleString("id-ID")}</td>
                     <td>
                       <span
                         className={`stock-badge ${
-                          product.stok <= 5
-                            ? "stock-low"
-                            : "stock-normal"
+                          product.stok <= 5 ? "stock-low" : "stock-normal"
                         }`}
                       >
                         {product.stok} unit
@@ -142,7 +139,7 @@ function ProductTable({
                             className="btn btn-delete"
                             onClick={() => {
                               const confirmed = window.confirm(
-                                `Yakin ingin menghapus produk "${product.nama}"?`
+                                `Yakin ingin menghapus produk "${product.nama}"?`,
                               );
 
                               if (confirmed) {
@@ -167,8 +164,8 @@ function ProductTable({
           <div className="pagination">
             <p>
               Menampilkan {startIndex + 1}–
-              {Math.min(startIndex + itemsPerPage, filteredProducts.length)}
-              {" "}dari {filteredProducts.length} produk
+              {Math.min(startIndex + itemsPerPage, filteredProducts.length)}{" "}
+              dari {filteredProducts.length} produk
             </p>
 
             <div className="pagination-actions">
